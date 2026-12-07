@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b08a3e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<title>21K Gold Calculator</title>
+<script>
+  try {
+    var th = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = th;
+  } catch (e) {}
+</script>
+<style>
+:root{--bg:#e4e3de;--card:#eeede9;--field:#e6e5e0;--ink:#1d2e27;--muted:#6f7a74;--line:#cfcec8;--track:#d6dad5;--gold:#b08a3e;--gold-deep:#8f6d28;--gold-soft:rgba(176,138,62,.14);--on-gold:#fff;--up:#3f8a63;--down:#b5483f;--shadow:rgba(60,55,40,.07);--ok:#2f7d57;--hero1:#26372d;--hero2:#18241d;--coin:#f0d58a}
+html[data-theme=dark]{--bg:#121714;--card:#1d2521;--field:#27302b;--ink:#e9ece8;--muted:#97a39c;--line:#36413b;--track:#252e29;--gold:#c9a24d;--gold-deep:#dcb863;--gold-soft:rgba(201,162,77,.16);--on-gold:#1a1608;--up:#5cc08a;--down:#e0705f;--shadow:rgba(0,0,0,.3);--ok:#2e8b60;--hero1:#2e2b1c;--hero2:#1a211c;--coin:#f0d58a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Naskh Arabic",Tahoma,Arial,sans-serif;line-height:1.4;font-variant-numeric:tabular-nums}
+.app{max-width:520px;margin:0 auto;padding:16px 16px 48px}
+.brand{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:6px 4px 14px}
+.brand h1{margin:0;font-size:1.4rem;font-weight:650}.brand p{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+.ctl{display:flex;gap:6px;flex-shrink:0}
+.ctl button{border:0;background:var(--card);color:var(--ink);border-radius:999px;min-width:40px;height:40px;padding:0 12px;font:inherit;font-weight:650;cursor:pointer;box-shadow:0 2px 8px var(--shadow)}
+.tabs{display:flex;gap:4px;padding:5px;background:var(--track);border-radius:999px;margin-bottom:16px}
+.tabs a{flex:1;text-align:center;padding:10px 2px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:560;font-size:.88rem}
+.tabs a[aria-current=page]{background:var(--gold);color:var(--on-gold)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:0 6px 18px var(--shadow)}
+.st{font-size:1.1rem;font-weight:600;margin:20px 4px 10px}.hint{color:var(--muted);font-size:.85rem;margin:6px 4px 0}
+.pill{display:inline-block;background:var(--gold);color:var(--on-gold);font-weight:600;padding:9px 20px;border-radius:999px}
+.up{color:var(--up)}.down{color:var(--down)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.updated{color:var(--muted);font-size:.85rem}
+.pair{display:grid;grid-template-columns:1fr 1px 1fr;gap:14px;align-items:center}.pair i{background:var(--line);align-self:stretch}
+.pair .l{color:var(--muted);font-size:.82rem}.pair .v{font-size:1.4rem;font-weight:620;margin-top:6px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.tile{background:var(--card);border-radius:20px;padding:22px 8px;text-align:center}.tile b{display:block;font-size:1.2rem}.tile span{color:var(--muted)}
+.btn{border:0;background:var(--gold);color:var(--on-gold);border-radius:999px;padding:14px;font:inherit;font-weight:650;cursor:pointer;width:100%}
+.btn.alt{background:var(--field);color:var(--ink);margin-top:10px}
+.link{border:0;background:none;color:var(--gold-deep);font:inherit;font-weight:600;cursor:pointer;padding:8px 0}
+.banner{background:var(--ok);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:14px;font-weight:600;display:flex;justify-content:space-between;gap:10px}
+.banner button{background:none;border:0;color:inherit;font-size:1.2rem;cursor:pointer}
+.range{display:flex;gap:4px;padding:5px;background:var(--track);border-radius:999px;margin:14px 0}
+.range button{flex:1;border:0;background:none;padding:9px 2px;border-radius:999px;font:inherit;font-weight:560;color:var(--ink);cursor:pointer;font-size:.88rem}
+.range button[aria-pressed=true]{background:var(--gold);color:var(--on-gold)}
+.big{font-size:1.9rem;font-weight:650;margin:4px 0}.meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.9rem;flex-wrap:wrap}
+#chart{width:100%;height:auto;display:block;direction:ltr}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}.stats>div+div{border-inline-start:1px solid var(--line)}
+.stats .k,.stats .d{color:var(--muted);font-size:.84rem}.stats .v{font-size:1.1rem;font-weight:650;margin:3px 0}
+.lr{display:grid;grid-template-columns:76px 1fr auto;gap:10px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}.lr:first-child{border-top:0}
+.lr .p{font-size:1.05rem;font-weight:650}.lr .d{text-align:end;line-height:1.25}.lr small{display:block;color:var(--muted)}
+.lr.g{grid-template-columns:1fr auto auto}.lr .x{border:0;background:none;color:var(--down);font-size:1.2rem;cursor:pointer}
+.pc{padding:14px 0;border-top:1px solid var(--line)}.pc:first-child{border-top:0}.pc small{color:var(--muted)}
+.pc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.pc-grid span{display:block;color:var(--muted);font-size:.8rem}.pc-grid b{font-size:.98rem}
+.pl{display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:14px;padding:11px 14px;font-weight:650;background:var(--field)}
+.pl.up{background:rgba(63,138,99,.15)}.pl.down{background:rgba(181,72,63,.14)}
+.empty{color:var(--muted);text-align:center;padding:16px 0}
+.cl{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:start;border:0;cursor:pointer;font:inherit;color:var(--ink);background:var(--card);border-radius:22px;padding:20px;margin-bottom:12px;text-decoration:none;box-shadow:0 6px 18px var(--shadow)}
+.cl strong{display:block;font-size:1.1rem;font-weight:620}.cl span{color:var(--muted);font-size:.9rem}.cl .chev{color:var(--gold-deep);font-size:1.5rem}
+html[dir=rtl] .chev{transform:scaleX(-1)}
+.back{display:inline-block;margin:0 4px 10px;color:var(--ink);text-decoration:none;font-weight:560}
+.panel h2{margin:0 4px 2px;font-size:1.35rem}.panel>p{margin:0 4px 14px;color:var(--muted)}
+.fl{display:block;margin:16px 4px 8px;color:var(--muted);font-weight:560}
+.input{width:100%;border:2px solid transparent;background:var(--field);color:var(--ink);border-radius:18px;padding:15px 16px;font:inherit;font-size:1.05rem}
+.input:focus{border-color:var(--gold);outline:none}.weight{display:grid;grid-template-columns:125px 1fr;gap:10px}
+.sel{display:grid;grid-template-columns:130px 1fr;gap:10px}
+.go{margin-top:20px;padding:16px;font-size:1.05rem}
+.result{margin-top:16px;background:var(--card);border-radius:22px;padding:20px 16px;text-align:center}
+.result .lead{color:var(--muted)}.result .main{font-size:1.8rem;font-weight:680;margin:6px 0}
+.result .rows{margin-top:12px;text-align:start}.result .rows div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.result .rows span:first-child{color:var(--muted)}
+.err{color:var(--down);font-weight:560}.dash{color:var(--muted);font-size:1.5rem;letter-spacing:.2em}
+.foot{margin:22px 6px 0;color:var(--muted);font-size:.82rem}
+body{background:radial-gradient(900px 420px at 50% -80px,var(--gold-soft),transparent 70%),var(--bg);min-height:100vh}
+.brand h1{display:flex;align-items:center;gap:10px}
+.brand h1::before{content:"21";display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 30% 28%,#f8e7ab,var(--gold));color:#4a3910;font-size:.8rem;font-weight:800;box-shadow:0 3px 10px var(--shadow)}
+.tabs{position:sticky;top:8px;z-index:5;box-shadow:0 6px 18px var(--shadow)}
+.card,.tile,.cl{border:1px solid var(--line)}
+.card.hero{background:linear-gradient(135deg,var(--hero1),var(--hero2));color:#f4f1e6;padding:22px;border:0}
+.hero .pair .l{color:#b9c4bc}.hero .pair .v{font-size:1.65rem;color:var(--coin)}.hero .pair i{background:rgba(255,255,255,.2)}
+.tile{box-shadow:0 6px 18px var(--shadow)}.tile b{font-size:1.3rem;color:var(--gold-deep)}
+.pill,.tabs a[aria-current=page],.range button[aria-pressed=true],.btn{background:linear-gradient(180deg,var(--gold),var(--gold-deep))}
+.btn{box-shadow:0 6px 14px var(--shadow);transition:transform .12s}.btn:active{transform:scale(.98)}
+.btn.alt{background:var(--field);color:var(--ink);box-shadow:none}
+.cl{transition:transform .15s,box-shadow .15s}.cl:hover{transform:translateY(-2px);box-shadow:0 10px 22px var(--shadow)}
+.st{display:flex;align-items:center;gap:8px}.st::before{content:"";width:4px;height:1.1em;border-radius:3px;background:var(--gold)}
+.input{box-shadow:inset 0 0 0 1px var(--line)}.card .big{color:var(--gold-deep)}
+.view{animation:fade .25s ease}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.view{animation:none}.cl,.btn{transition:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="brand">
+    <div><h1>21K Gold Calculator</h1><p>21K gold · Iraqi local market · prices in IQD</p></div>
+    <div class="ctl">
+      <button id="b-install" type="button" hidden>Install</button>
+      <button id="b-theme" type="button" aria-label="Theme"></button>
+      <button id="b-lang" type="button" aria-label="Language"></button>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <a href="#prices" data-tab="prices">Prices</a><a href="#history" data-tab="history">History</a>
+    <a href="#calc" data-tab="calc">Calculators</a><a href="#mygold" data-tab="mygold">Paid pieces</a>
+  </nav>
+
+  <div class="banner" id="banner" hidden><span id="banner-text"></span><button type="button" id="banner-x" aria-label="Close">×</button></div>
+
+  <!-- PRICES -->
+  <section id="view-prices" class="view">
+    <div class="row" style="margin-bottom:14px"><span class="pill">Local Market</span><span class="updated" id="updated"></span></div>
+    <div class="card hero">
+      <div class="pair">
+        <div><div class="l">21 Karat Mithqal – Buying</div><div class="v"><span class="js-m"></span> IQD</div></div><i></i>
+        <div><div class="l">21 Karat Mithqal – Selling</div><div class="v"><span class="js-m"></span> IQD</div></div>
+      </div>
+    </div>
+    <div class="st" style="margin-top:6px">21 Karat Gold Jewelry</div>
+    <div class="tiles">
+      <div class="tile"><b><span class="js-g"></span> IQD</b><span>1 gram</span></div>
+      <div class="tile"><b><span class="js-m"></span> IQD</b><span>Mithqal (5 grams)</span></div>
+    </div>
+    <button class="btn" type="button" id="share-price">Share price</button>
+
+    <div class="st">Price alert</div>
+    <div class="card">
+      <div class="sel">
+        <select class="input" id="al-dir"><option value="above">Above</option><option value="below">Below</option></select>
+        <input class="input money" id="al-target" inputmode="numeric" placeholder="Target price per mithqal" autocomplete="off">
+      </div>
+      <button class="btn alt" type="button" id="al-add">Set alert</button>
+      <div id="al-list"></div>
+      <p class="hint">Alerts are checked while this page is open.</p>
+    </div>
+    <p class="foot" id="source-note"></p>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="view" hidden>
+    <div class="card">
+      <div style="color:var(--muted)">21K Mithqal – Local Market</div>
+      <div class="big"><span id="h-price"></span> IQD</div>
+      <div class="meta"><span id="h-updated"></span><span id="h-change"></span></div>
+    </div>
+    <div class="range">
+      <button type="button" data-days="365" aria-pressed="false">1 year</button><button type="button" data-days="90" aria-pressed="false">3 months</button>
+      <button type="button" data-days="30" aria-pressed="false">30 days</button><button type="button" data-days="7" aria-pressed="true">7 days</button>
+    </div>
+    <div class="card"><svg id="chart" viewBox="0 0 640 260" role="img"></svg></div>
+    <div class="card stats" id="stats"></div>
+    <div class="st">Daily log</div>
+    <div class="card" id="log"></div>
+    <p class="foot">Each day shows the closing price, with the day's high and low used in the statistics.</p>
+  </section>
+
+  <!-- CALCULATORS -->
+  <section id="view-calc" class="view" hidden>
+    <div id="calc-menu"></div>
+    <div id="calc-panels"></div>
+  </section>
+
+  <!-- MY GOLD -->
+  <section id="view-mygold" class="view" hidden>
+    <div class="card" id="g-summary"></div>
+    <div class="st" style="margin-top:6px">Add a paid piece</div>
+    <div class="card panel" id="g-form"></div>
+    <div class="st">My paid pieces</div>
+    <div class="card" id="g-list"></div>
+    <p class="foot">Saved only on this device (in your browser).</p>
+  </section>
+</div>
+
+<script>
+let P = {{ p|tojson }};
+const MITHQAL = 5;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = {
+  get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+// ---------------- Arabic translations ----------------
+const AR = {
+ '21K Gold Calculator':'حاسبة الذهب عيار 21','21K gold · Iraqi local market · prices in IQD':'ذهب عيار 21 · السوق المحلي العراقي · الأسعار بالدينار',
+ 'Prices':'الأسعار','History':'السجل','Calculators':'الحاسبات','Paid pieces':'القطع المشتراة','Install':'تثبيت',
+ 'Local Market':'السوق المحلي','Updated':'آخر تحديث','21 Karat Mithqal – Buying':'مثقال عيار 21 – شراء','21 Karat Mithqal – Selling':'مثقال عيار 21 – بيع',
+ 'IQD':'د.ع','21 Karat Gold Jewelry':'مجوهرات الذهب عيار 21','1 gram':'غرام واحد','Mithqal (5 grams)':'مثقال (5 غرام)','Share price':'مشاركة السعر',
+ 'Price alert':'تنبيه السعر','Above':'أعلى من','Below':'أقل من','Target price per mithqal':'السعر المستهدف للمثقال','Set alert':'تفعيل التنبيه',
+ 'Alerts are checked while this page is open.':'يتم فحص التنبيهات أثناء فتح هذه الصفحة.',
+ '21K Mithqal – Local Market':'مثقال عيار 21 – السوق المحلي','Last updated':'آخر تحديث','1 year':'سنة','3 months':'3 أشهر','30 days':'30 يوماً','7 days':'7 أيام',
+ 'Average':'المتوسط','Low':'الأدنى','High':'الأعلى','Daily log':'السجل اليومي','Today':'اليوم','Show all':'عرض الكل','days':'يوماً',
+ "Each day shows the closing price, with the day's high and low used in the statistics.":'يعرض كل يوم سعر الإغلاق، ويُستخدم أعلى وأدنى سعر في اليوم للإحصائيات.',
+ 'No data for this range yet.':'لا توجد بيانات لهذه الفترة بعد.','Could not load history.':'تعذر تحميل السجل.',
+ 'Wage statement':'كشف الأجور','Find the crafting fees from the purchase price':'اعرف أجور الصياغة من سعر الشراء',
+ 'Purchase calculator':'حاسبة الشراء','Calculate the total cost before buying':'احسب التكلفة الكلية قبل الشراء',
+ 'Budget calculator':'حاسبة الميزانية','Find out how much gold you can buy with your budget':'اعرف كمية الذهب التي تشتريها بميزانيتك',
+ 'Investment calculator':'حاسبة الاستثمار','Find out if your gold is profitable or losing money':'اعرف إن كان ذهبك رابحاً أم خاسراً',
+ '‹ Calculators':'› الحاسبات','Gold weight':'وزن الذهب','Grams':'غرام','Mithqal':'مثقال','For example, 10':'مثال: 10',
+ 'Budget (Iraqi dinars)':'الميزانية (دينار عراقي)','Price of a 21K mithqal (IQD)':'سعر مثقال عيار 21 (دينار)',
+ 'The current price is filled in automatically. Change it if you buy at a different price.':'يُدخل السعر الحالي تلقائياً. غيّره إذا كان شراؤك بسعر مختلف.',
+ 'Total purchase price (IQD)':'إجمالي سعر الشراء (دينار)','Crafting fees per gram (IQD)':'أجور الصياغة للغرام (دينار)',
+ 'Total amount paid at purchase (IQD)':'المبلغ الإجمالي المدفوع عند الشراء (دينار)','For example, 5,000,000':'مثال: 5,000,000','For example, 2,000,000':'مثال: 2,000,000','For example, 15,000':'مثال: 15,000',
+ 'Calculate fees':'احسب الأجور','Calculate the final price':'احسب السعر النهائي','Calculate':'احسب','Share result':'مشاركة النتيجة',
+ 'Enter the gold weight.':'أدخل وزن الذهب.','Enter the price of a 21K mithqal.':'أدخل سعر مثقال عيار 21.','Enter your budget.':'أدخل ميزانيتك.','Enter the amount you paid.':'أدخل المبلغ الذي دفعته.','Enter the total purchase price.':'أدخل إجمالي سعر الشراء.',
+ 'Total cost':'التكلفة الكلية','Weight':'الوزن','Gold value':'قيمة الذهب','Crafting fees':'أجور الصياغة','Final price per gram':'السعر النهائي للغرام',
+ 'You can buy':'يمكنك شراء','grams of 21K gold':'غرام من الذهب عيار 21','Gold price per gram':'سعر الذهب للغرام','Crafting fee per gram':'أجور الصياغة للغرام','Total cost per gram':'التكلفة الكلية للغرام',
+ 'Profit':'ربح','Loss':'خسارة','Break-even':'تعادل','You paid':'دفعت','Worth today':'قيمته اليوم',"Goldsmith's fee":'أجور الصائغ','per gram':'للغرام','of the gold value':'من قيمة الذهب','Total purchase price':'إجمالي سعر الشراء',
+ "Today's selling price equals the buying price here, so crafting fees you paid show up as a loss.":'سعر البيع اليوم يساوي سعر الشراء هنا، لذلك تظهر أجور الصياغة التي دفعتها كخسارة.',
+ 'The total is lower than the gold value at this price. Check the price and weight.':'الإجمالي أقل من قيمة الذهب بهذا السعر. تحقق من السعر والوزن.',
+ 'Add a paid piece':'إضافة قطعة مشتراة','Name (optional)':'الاسم (اختياري)','Add piece':'أضف القطعة','My paid pieces':'قطعي المشتراة','Saved only on this device (in your browser).':'محفوظة على هذا الجهاز فقط (في المتصفح).',
+ 'Total weight':'الوزن الكلي','Total paid':'إجمالي المدفوع','Worth now':'القيمة الآن','Profit / loss':'الربح / الخسارة','Gold piece':'قطعة ذهب','No pieces yet.':'لا توجد قطع بعد.','Purchase date (optional)':'تاريخ الشراء (اختياري)','Paid':'المدفوع','Up':'ارتفاع','Down':'انخفاض','No change':'بدون تغيير','bought':'تاريخ الشراء','Paid per gram':'المدفوع للغرام',"You can't add a piece with a future purchase date.":'لا يمكن إضافة قطعة بتاريخ شراء في المستقبل.','Gold price per gram today':'سعر الغرام اليوم',
+ 'above':'أعلى من','below':'أقل من','21K mithqal reached':'وصل مثقال عيار 21 إلى','21K gold today':'الذهب عيار 21 اليوم','per mithqal':'للمثقال',
+ 'Live price unavailable right now. Showing the last saved price.':'السعر المباشر غير متاح حالياً. يتم عرض آخر سعر محفوظ.','Price set manually (MANUAL_PRICE_21K_MITHQAL).':'تم تحديد السعر يدوياً.',
+ 'To install: open the browser menu and choose "Add to Home Screen".':'للتثبيت: افتح قائمة المتصفح واختر "إضافة إلى الشاشة الرئيسية".','Estimated from the international gold price and 1 USD =':'تقدير من سعر الذهب العالمي و 1 دولار =','rounded to 5,000.':'مقرّب إلى 5,000.'
+};
+let LANG = store.get('lang', (navigator.language || '').startsWith('ar') ? 'ar' : 'en');
+const t = s => (LANG === 'ar' && AR[s]) || s;
+
+function tr(root = document.body) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => ['SCRIPT', 'STYLE'].includes(n.parentNode.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  let n;
+  while ((n = w.nextNode())) {
+    if (n.__e === undefined) n.__e = n.nodeValue;
+    const k = n.__e.trim();
+    if (k && AR[k]) n.nodeValue = LANG === 'ar' ? n.__e.replace(k, AR[k]) : n.__e;
+  }
+  $$('[placeholder]', root).forEach(e => {
+    if (e.dataset.pe === undefined) e.dataset.pe = e.getAttribute('placeholder');
+    e.placeholder = t(e.dataset.pe);
+  });
+  document.title = t('21K Gold Calculator');
+}
+
+// ---------------- helpers ----------------
+const arabicDigits = s => String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const num = v => parseFloat(arabicDigits(v).replace(/,/g, '')) || 0;
+const numW = v => parseFloat(arabicDigits(v).replace(',', '.')) || 0;
+const comma = n => Math.round(n).toLocaleString('en-US');
+const r250 = n => Math.round(n / 250) * 250;
+const iqd = n => comma(r250(n)) + ' ' + t('IQD');
+const gr = n => (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '+') + comma(Math.abs(n));
+const perGram = p => p / MITHQAL;
+const ddmm = iso => iso.slice(8, 10) + '/' + iso.slice(5, 7);
+const locale = () => LANG === 'ar' ? 'ar-IQ' : 'en-US';
+
+function share(text) {
+  if (navigator.share) navigator.share({ text }).catch(() => {});
+  else window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+}
+
+// ---------------- prices + alerts ----------------
+function paintPrices() {
+  $$('.js-m').forEach(e => e.textContent = comma(P.price));
+  $$('.js-g').forEach(e => e.textContent = comma(r250(P.price / MITHQAL)));
+  $('#updated').textContent = t('Updated') + ' ' + P.updated;
+  const notes = {
+    live: `${t('Estimated from the international gold price and 1 USD =')} ${comma(P.usd_iq_rate)} ${t('IQD')}, ${t('rounded to 5,000.')}`,
+    manual: t('Price set manually (MANUAL_PRICE_21K_MITHQAL).'), saved: t('Live price unavailable right now. Showing the last saved price.') };
+  $('#source-note').textContent = notes[P.source] || '';
+  $$('.price-field').forEach(f => { if (f.dataset.touched !== '1') f.value = comma(P.price); });
+  tr($('#view-prices'));
+  checkAlerts(); paintGold();
+}
+
+async function refreshPrice() {
+  try { const r = await fetch('/api/price'); if (r.ok) { P = await r.json(); paintPrices(); } } catch (e) {}
+}
+
+let ALERTS = store.get('alerts', []);
+function paintAlerts() {
+  $('#al-list').innerHTML = ALERTS.map((a, i) =>
+    `<div class="lr g"><span>${t(a.dir)} <b>${comma(a.target)}</b> ${t('IQD')}</span><span></span><button class="x" data-i="${i}" aria-label="Remove">×</button></div>`).join('');
+}
+function checkAlerts() {
+  const hit = ALERTS.filter(a => a.dir === 'above' ? P.price >= a.target : P.price <= a.target);
+  if (!hit.length) return;
+  ALERTS = ALERTS.filter(a => !hit.includes(a)); store.set('alerts', ALERTS); paintAlerts();
+  const msg = `${t('21K mithqal reached')} ${comma(P.price)} ${t('IQD')}`;
+  $('#banner-text').textContent = '✓ ' + msg; $('#banner').hidden = false;
+  if ('Notification' in window && Notification.permission === 'granted') new Notification(t('21K Gold Calculator'), { body: msg });
+}
+$('#banner-x').onclick = () => $('#banner').hidden = true;
+$('#al-add').onclick = () => {
+  const target = num($('#al-target').value);
+  if (target <= 0) return;
+  ALERTS.push({ dir: $('#al-dir').value, target }); store.set('alerts', ALERTS);
+  $('#al-target').value = ''; paintAlerts(); checkAlerts();
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+};
+$('#al-list').onclick = e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  ALERTS.splice(+b.dataset.i, 1); store.set('alerts', ALERTS); paintAlerts();
+};
+$('#share-price').onclick = () => share(`${t('21K gold today')}: ${comma(P.price)} ${t('IQD')} ${t('per mithqal')} (${comma(r250(P.price / MITHQAL))} ${t('IQD')} / ${t('1 gram')})`);
+
+// ---------------- history ----------------
+let histDays = 7, logAll = false;
+async function loadHistory() {
+  try { paintHistory(await (await fetch('/api/history?days=' + histDays)).json()); }
+  catch (e) { $('#log').innerHTML = `<div class="empty">${t('Could not load history.')}</div>`; }
+}
+function paintHistory({ rows, stats, updated, days }) {
+  $('#h-price').textContent = comma(P.price);
+  $('#h-updated').textContent = t('Last updated') + ' ' + updated;
+  if (!stats) {
+    $('#h-change').textContent = ''; $('#chart').innerHTML = '';
+    $('#stats').innerHTML = $('#log').innerHTML = `<div class="empty" style="grid-column:1/-1">${t('No data for this range yet.')}</div>`; return;
+  }
+  const name = { 7: '7 days', 30: '30 days', 90: '3 months', 365: '1 year' }[days];
+  const cls = stats.change > 0 ? 'up' : stats.change < 0 ? 'down' : '';
+  $('#h-change').innerHTML = `<span class="${cls}">${signed(stats.change)} (${Math.abs(stats.change_pct)}%)</span> – ${t(name)}`;
+  $('#stats').innerHTML = [['Average', stats.average, name], ['Low', stats.low, ddmm(stats.low_date)], ['High', stats.high, ddmm(stats.high_date)]]
+    .map(([k, v, d]) => `<div><div class="k">${t(k)}</div><div class="v">${comma(v)}</div><div class="d">${t(d)}</div></div>`).join('');
+  drawChart(rows); drawLog(rows);
+}
+function drawChart(rows) {
+  const W = 640, H = 260, pl = 14, pr = 62, pt = 18, pb = 34;
+  const hi = rows.map(r => r.high), lo = rows.map(r => r.low);
+  let max = Math.max(...hi), min = Math.min(...lo);
+  if (min === max) { min -= 5000; max += 5000; }
+  const pad = (max - min) * .18; min -= pad; max += pad;
+  const T = rows.map(r => Date.parse(r.date + 'T00:00:00Z')), t0 = T[0], t1 = T[T.length - 1];
+  const X = i => rows.length === 1 ? pl + (W - pl - pr) / 2 : pl + (T[i] - t0) / (t1 - t0) * (W - pl - pr);
+  const Y = v => pt + (max - v) / (max - min) * (H - pt - pb);
+  let o = '';
+  [max, (max + min) / 2, min].forEach(v => {
+    o += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)" stroke-dasharray="4 5"/>`;
+    o += `<text x="${W - pr + 8}" y="${Y(v) + 4}" font-size="12" style="fill:var(--muted)">${Math.round(v / 1000)}K</text>`;
+  });
+  let d = `M${X(0)},${Y(rows[0].price)}`;
+  for (let i = 1; i < rows.length; i++) d += ` H${X(i)} V${Y(rows[i].price)}`;
+  o += `<path d="${d} L${X(rows.length - 1)},${H - pb} L${X(0)},${H - pb} Z" style="fill:var(--gold-soft)"/>`;
+  o += `<path d="${d}" fill="none" style="stroke:var(--gold)" stroke-width="3" stroke-linejoin="round"/>`;
+  o += `<circle cx="${X(rows.length - 1)}" cy="${Y(rows[rows.length - 1].price)}" r="6" style="fill:var(--gold)"/>`;
+  [[0, 'start'], [Math.floor((rows.length - 1) / 2), 'middle'], [rows.length - 1, 'end']].forEach(([i, a]) => {
+    if (rows.length < 3 && a === 'middle') return;
+    o += `<text x="${X(i)}" y="${H - 10}" font-size="12" text-anchor="${a}" style="fill:var(--muted)">${ddmm(rows[i].date)}</text>`;
+  });
+  $('#chart').innerHTML = o;
+}
+function drawLog(rows) {
+  const today = new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10);
+  const list = [...rows].reverse(), shown = logAll ? list : list.slice(0, 14);
+  $('#log').innerHTML = shown.map(r => {
+    const wd = new Date(r.date + 'T00:00:00Z').toLocaleDateString(locale(), { weekday: 'long', timeZone: 'UTC' });
+    const c = r.change;
+    return `<div class="lr"><span class="${c > 0 ? 'up' : c < 0 ? 'down' : ''}">${c === null ? '' : signed(c)}</span><span class="p">${comma(r.price)}</span><span class="d">${r.date === today ? t('Today') : wd}<small>${ddmm(r.date)}</small></span></div>`;
+  }).join('') + (list.length > 14 && !logAll ? `<button class="link" id="more" style="width:100%">${t('Show all')} ${list.length} ${t('days')}</button>` : '');
+  const m = $('#more'); if (m) m.onclick = () => { logAll = true; drawLog(rows); };
+}
+$$('.range button').forEach(b => b.onclick = () => {
+  histDays = +b.dataset.days; logAll = false;
+  $$('.range button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); loadHistory();
+});
+
+// ---------------- form builders ----------------
+const weightHtml = `<label class="fl">Gold weight</label><div class="weight"><select class="input" data-role="unit"><option value="g">Grams</option><option value="m">Mithqal</option></select><input class="input" data-role="weight" inputmode="decimal" placeholder="For example, 10" autocomplete="off"></div>`;
+const money = (role, label, ph, cls = '') => `<label class="fl">${label}</label><input class="input money ${cls}" inputmode="numeric" data-role="${role}" placeholder="${ph}" autocomplete="off">`;
+const FIELD = {
+  weight: weightHtml,
+  price: money('price', 'Price of a 21K mithqal (IQD)', '', 'price-field') + '<p class="hint">The current price is filled in automatically. Change it if you buy at a different price.</p>',
+  total: money('total', 'Total purchase price (IQD)', 'For example, 2,000,000'),
+  fee: money('fee', 'Crafting fees per gram (IQD)', 'For example, 15,000'),
+  budget: money('budget', 'Budget (Iraqi dinars)', 'For example, 5,000,000'),
+  paid: money('paid', 'Total amount paid at purchase (IQD)', 'For example, 5,000,000')
+};
+const CALCS = [
+  ['wage', 'Wage statement', 'Find the crafting fees from the purchase price', ['weight', 'price', 'total'], 'Calculate fees'],
+  ['purchase', 'Purchase calculator', 'Calculate the total cost before buying', ['weight', 'price', 'fee'], 'Calculate the final price'],
+  ['budget', 'Budget calculator', 'Find out how much gold you can buy with your budget', ['budget', 'fee'], 'Calculate'],
+  ['investment', 'Investment calculator', 'Find out if your gold is profitable or losing money', ['weight', 'paid'], 'Calculate']
+];
+$('#calc-menu').innerHTML = CALCS.map(c => `<a class="cl" href="#calc/${c[0]}"><div><strong>${c[1]}</strong><span>${c[2]}</span></div><span class="chev">›</span></a>`).join('');
+$('#calc-panels').innerHTML = CALCS.map(c => `<div class="panel" data-calc="${c[0]}" hidden><a class="back" href="#calc">‹ Calculators</a><h2>${c[1]}</h2><p>${c[2]}</p>${c[3].map(f => FIELD[f]).join('')}<button class="btn go" type="button">${c[4]}</button><div class="result" aria-live="polite"><div class="dash">---</div></div></div>`).join('');
+$('#g-form').innerHTML = `<input class="input" data-role="name" placeholder="Name (optional)" maxlength="40">${weightHtml}${money('paid', 'Total amount paid at purchase (IQD)', 'For example, 5,000,000')}<label class="fl">Purchase date (optional)</label><input class="input" type="date" data-role="date"><button class="btn go" type="button" id="g-add">Add piece</button><div class="err" id="g-err" style="margin-top:10px"></div>`;
+
+$$('.money').forEach(i => i.addEventListener('input', () => {
+  const d = arabicDigits(i.value).replace(/[^\d]/g, '');
+  i.value = d ? Number(d).toLocaleString('en-US') : '';
+  if (i.classList.contains('price-field')) i.dataset.touched = '1';
+}));
+const val = (p, r) => $(`[data-role="${r}"]`, p).value;
+const grams = p => numW(val(p, 'weight')) * ($('[data-role="unit"]', p).value === 'm' ? MITHQAL : 1);
+const rowsHtml = l => '<div class="rows">' + l.map(([a, b]) => `<div><span>${t(a)}</span><span>${b}</span></div>`).join('') + '</div>';
+const out = (p, h) => $('.result', p).innerHTML = h + `<button class="link" type="button" data-share>${t('Share result')}</button>`;
+const bad = (p, m) => $('.result', p).innerHTML = `<div class="err">${t(m)}</div>`;
+const gw = w => `${gr(w)} g (${gr(w / MITHQAL)} ${t('Mithqal')})`;
+
+const calc = {
+  purchase(p) {
+    const w = grams(p), p21 = num(val(p, 'price')), fee = num(val(p, 'fee'));
+    if (w <= 0) return bad(p, 'Enter the gold weight.'); if (p21 <= 0) return bad(p, 'Enter the price of a 21K mithqal.');
+    const gold = w * perGram(p21), fees = w * fee, tot = gold + fees;
+    out(p, `<div class="lead">${t('Total cost')}</div><div class="main">${iqd(tot)}</div>${rowsHtml([['Weight', gw(w)], ['Gold value', iqd(gold)], ['Crafting fees', iqd(fees)], ['Final price per gram', iqd(tot / w)]])}`);
+  },
+  budget(p) {
+    const b = num(val(p, 'budget')), fee = num(val(p, 'fee'));
+    if (b <= 0) return bad(p, 'Enter your budget.');
+    const pg = perGram(P.price), g = b / (pg + fee);
+    out(p, `<div class="lead">${t('You can buy')}</div><div class="main">${gr(g)} ${t('grams of 21K gold')}</div><div class="lead">≈ ${gr(g / MITHQAL)} ${t('Mithqal')}</div>${rowsHtml([['Gold price per gram', iqd(pg)], ['Crafting fee per gram', iqd(fee)], ['Total cost per gram', iqd(pg + fee)], ['Gold value', iqd(g * pg)], ['Crafting fees', iqd(g * fee)]])}`);
+  },
+  investment(p) {
+    const w = grams(p), paid = num(val(p, 'paid'));
+    if (w <= 0) return bad(p, 'Enter the gold weight.'); if (paid <= 0) return bad(p, 'Enter the amount you paid.');
+    const v = w * perGram(P.price), d = v - paid, pc = d / paid * 100, c = d > 0 ? 'up' : d < 0 ? 'down' : '', s = d > 0 ? '+' : d < 0 ? '−' : '';
+    out(p, `<div class="lead">${t(d > 0 ? 'Profit' : d < 0 ? 'Loss' : 'Break-even')}</div><div class="main ${c}">${s}${iqd(Math.abs(d))}</div><div class="lead ${c}">${s}${gr(Math.abs(pc))}%</div>${rowsHtml([['Weight', gw(w)], ['You paid', iqd(paid)], ['Worth today', iqd(v)]])}<p class="hint">${t("Today's selling price equals the buying price here, so crafting fees you paid show up as a loss.")}</p>`);
+  },
+  wage(p) {
+    const w = grams(p), p21 = num(val(p, 'price')), tot = num(val(p, 'total'));
+    if (w <= 0) return bad(p, 'Enter the gold weight.'); if (p21 <= 0) return bad(p, 'Enter the price of a 21K mithqal.'); if (tot <= 0) return bad(p, 'Enter the total purchase price.');
+    const gold = w * perGram(p21), f = tot - gold;
+    out(p, `<div class="lead">${t("Goldsmith's fee")}</div><div class="main ${f < 0 ? 'down' : ''}">${f < 0 ? '−' : ''}${iqd(Math.abs(f))}</div><div class="lead">${iqd(f / w)} ${t('per gram')} · ${gr(f / gold * 100)}% ${t('of the gold value')}</div>${rowsHtml([['Weight', gw(w)], ['Gold value', iqd(gold)], ['Total purchase price', iqd(tot)]])}${f < 0 ? `<p class="hint">${t('The total is lower than the gold value at this price. Check the price and weight.')}</p>` : ''}`);
+  }
+};
+$$('#calc-panels .panel').forEach(p => {
+  const run = () => calc[p.dataset.calc](p);
+  $('.go', p).onclick = run;
+  $$('input', p).forEach(i => i.addEventListener('keydown', e => e.key === 'Enter' && run()));
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-share]'); if (!b) return;
+  const r = b.closest('.result'), title = t($('h2', r.closest('.panel')).textContent);
+  share(title + '\n' + [...r.children].filter(x => x !== b).map(x => x.innerText.replace(/\n+/g, ' ')).join('\n'));
+});
+
+// ---------------- my gold ----------------
+let GOLD = store.get('gold', []);
+const sgn = d => d < 0 ? '−' : d > 0 ? '+' : '';
+const todayBGD = () => new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10); // Baghdad date
+const fmtDate = d => d ? d.split('-').reverse().join('/') : '';
+function paintGold() {
+  $('[data-role="date"]', $('#g-form')).max = todayBGD(); $('#g-err').textContent = '';
+  const pg = perGram(P.price), tg = GOLD.reduce((s, x) => s + x.g, 0), tp = GOLD.reduce((s, x) => s + x.paid, 0), tw = tg * pg, d = tw - tp;
+  const c = d > 0 ? 'up' : d < 0 ? 'down' : '', pc = tp ? d / tp * 100 : 0;
+  $('#g-summary').innerHTML = `<div class="stats"><div><div class="k">${t('Total weight')}</div><div class="v">${gr(tg)} g</div></div><div><div class="k">${t('Total paid')}</div><div class="v">${comma(r250(tp))}</div></div><div><div class="k">${t('Worth now')}</div><div class="v">${comma(r250(tw))}</div></div></div>` +
+    `<div class="pl ${c}" style="margin-top:14px"><span>${d > 0 ? '▲ ' + t('Up') : d < 0 ? '▼ ' + t('Down') : t('No change')}</span><b>${sgn(d)}${iqd(Math.abs(d))}</b><span>${sgn(pc)}${gr(Math.abs(pc))}%</span></div>`;
+  $('#g-list').innerHTML = GOLD.length ? GOLD.map(x => {
+    const worth = x.g * pg, dd = worth - x.paid, p = x.paid ? dd / x.paid * 100 : 0, k = dd > 0 ? 'up' : dd < 0 ? 'down' : '';
+    return `<div class="pc"><div class="row"><b>${x.name || t('Gold piece')}</b><button class="x" data-id="${x.id}" aria-label="Remove">×</button></div>` +
+      `<small>${gr(x.g)} g (${gr(x.g / MITHQAL)} ${t('Mithqal')})${x.date ? ' · ' + t('bought') + ' ' + fmtDate(x.date) : ''}</small>` +
+      `<div class="pc-grid"><div><span>${t('Paid')}</span><b>${iqd(x.paid)}</b></div><div><span>${t('Worth now')}</span><b>${iqd(worth)}</b></div><div><span>${t('Paid per gram')}</span><b>${iqd(x.paid / x.g)}</b></div></div>` +
+      `<div class="pl ${k}"><span>${dd > 0 ? '▲ ' + t('Up') : dd < 0 ? '▼ ' + t('Down') : t('No change')}</span><b>${sgn(dd)}${iqd(Math.abs(dd))}</b><span>${sgn(p)}${gr(Math.abs(p))}%</span></div></div>`;
+  }).join('') : `<div class="empty">${t('No pieces yet.')}</div>`;
+  tr($('#view-mygold'));
+}
+$('#g-add').onclick = () => {
+  const f = $('#g-form'), g = grams(f), paid = num(val(f, 'paid'));
+  const err = $('#g-err'), date = val(f, 'date'), fail = m => { err.textContent = t(m); };
+  err.textContent = '';
+  if (g <= 0) return fail('Enter the gold weight.');
+  if (paid <= 0) return fail('Enter the amount you paid.');
+  if (date && date > todayBGD()) return fail("You can't add a piece with a future purchase date.");
+  GOLD.push({ id: Date.now(), name: val(f, 'name').trim(), g, paid, date: val(f, 'date') }); store.set('gold', GOLD);
+  ['name', 'weight', 'paid', 'date'].forEach(r => $(`[data-role="${r}"]`, f).value = ''); paintGold();
+};
+$('#g-list').onclick = e => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  GOLD = GOLD.filter(x => x.id !== +b.dataset.id); store.set('gold', GOLD); paintGold();
+};
+
+// ---------------- language, theme, install ----------------
+function setLang(l) {
+  LANG = l; store.set('lang', l);
+  document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  $('#b-lang').textContent = l === 'ar' ? 'EN' : 'ع';
+  $$('#calc-panels .result').forEach(r => r.innerHTML = '<div class="dash">---</div>');
+  tr(); paintPrices(); paintAlerts(); route();
+}
+$('#b-lang').onclick = () => setLang(LANG === 'ar' ? 'en' : 'ar');
+function setTheme(th) {
+  document.documentElement.dataset.theme = th; store.set('theme', th);
+  $('#b-theme').textContent = th === 'dark' ? '☀' : '☾';
+}
+$('#b-theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+let deferred = null;
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+if (!standalone) $('#b-install').hidden = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; });
+$('#b-install').onclick = async () => {
+  if (deferred) { deferred.prompt(); await deferred.userChoice; deferred = null; }
+  else alert(t('To install: open the browser menu and choose "Add to Home Screen".'));
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+// ---------------- routing ----------------
+function route() {
+  const [tab, sub] = (location.hash.replace('#', '') || 'prices').split('/');
+  const view = ['prices', 'history', 'calc', 'mygold'].includes(tab) ? tab : 'prices';
+  $$('.view').forEach(v => v.hidden = v.id !== 'view-' + view);
+  $$('.tabs a').forEach(a => a.dataset.tab === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (view === 'calc') {
+    const has = !!$(`.panel[data-calc="${sub}"]`);
+    $('#calc-menu').hidden = has; $$('#calc-panels .panel').forEach(p => p.hidden = p.dataset.calc !== sub);
+  }
+  if (view === 'history') loadHistory();
+  tr(); scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+setTheme(document.documentElement.dataset.theme || 'light');
+setLang(LANG);
+setInterval(refreshPrice, 60 * 1000);
+</script>
+</body>
+</html>
